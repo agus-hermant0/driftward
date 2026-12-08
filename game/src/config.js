@@ -33,12 +33,14 @@ export const MISSION = {
 export const SCAN = { sweepSeconds: 1.2, cooldownSeconds: 1.0 };
 
 export const PALETTE = {
-  space0: '#05081a', // deep background
-  space1: '#0a1030', // nebula wash
-  nebulaTeal: '#0e3a4a',
-  nebulaViolet: '#2a1a52',
-  nebulaAmber: '#4a2c10',
-  star: '#dfe8ff',
+  space0: '#0b1338', // deep background, lifted so the scene is never black
+  space1: '#1a2a5e', // nebula wash
+  nebulaTeal: '#1d7d8f',
+  nebulaViolet: '#5a34b0',
+  nebulaAmber: '#9a5c1c',
+  nebulaRose: '#a83a7a',
+  nebulaGold: '#b08a2a',
+  star: '#ffffff',
   starWarm: '#ffe9b8',
   hull: '#e8eef7', // ship hull
   hullShade: '#8fa3bd',
@@ -47,11 +49,11 @@ export const PALETTE = {
   amber: '#f2b544', // UI accent
   teal: '#59d6c9', // UI secondary accent
   text: '#eef1f5',
-  muted: '#93a0b8',
+  muted: '#aab6cc',
   danger: '#ff5d5d',
-  panel: 'rgba(10, 16, 38, 0.82)',
-  panelLine: 'rgba(140, 170, 220, 0.35)',
-  line: 'rgba(89, 214, 201, 0.55)', // nav line
+  panel: 'rgba(18, 30, 66, 0.78)',
+  panelLine: 'rgba(160, 190, 240, 0.45)',
+  line: 'rgba(89, 214, 201, 0.65)', // nav line
 };
 
 export const FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif';

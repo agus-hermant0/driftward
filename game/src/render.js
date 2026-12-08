@@ -16,7 +16,7 @@ function makeStars(seed, count, width, height) {
     stars.push({
       x: random() * width,
       y: random() * height,
-      r: 0.5 + random() * 1.4,
+      r: 0.7 + random() * 1.6,
       warm: random() < 0.25,
       twinkle: random() * TAU,
     });
@@ -27,17 +27,23 @@ function makeStars(seed, count, width, height) {
 export function createRenderer(canvas) {
   const ctx = canvas.getContext('2d');
   const layers = [
-    { stars: makeStars(11, 170, WORLD.width, WORLD.height), factor: 0.25 },
-    { stars: makeStars(23, 120, WORLD.width, WORLD.height), factor: 0.5 },
-    { stars: makeStars(47, 70, WORLD.width, WORLD.height), factor: 0.8 },
+    { stars: makeStars(11, 300, WORLD.width, WORLD.height), factor: 0.25 },
+    { stars: makeStars(23, 220, WORLD.width, WORLD.height), factor: 0.5 },
+    { stars: makeStars(47, 130, WORLD.width, WORLD.height), factor: 0.8 },
   ];
+  // A few big, bright hero stars with a visible glow.
+  const heroStars = makeStars(91, 26, WORLD.width, WORLD.height).map((s) => ({
+    ...s, r: 2.2 + (s.r % 1.6),
+  }));
   const nebulae = [
-    { x: 500, y: 300, r: 520, color: PALETTE.nebulaViolet },
-    { x: 1900, y: 1100, r: 620, color: PALETTE.nebulaTeal },
-    { x: 1300, y: 1400, r: 420, color: PALETTE.nebulaAmber },
-    { x: 2200, y: 300, r: 380, color: PALETTE.nebulaViolet },
+    { x: 500, y: 300, r: 620, color: PALETTE.nebulaViolet },
+    { x: 1900, y: 1100, r: 700, color: PALETTE.nebulaTeal },
+    { x: 1300, y: 1400, r: 520, color: PALETTE.nebulaAmber },
+    { x: 2200, y: 300, r: 480, color: PALETTE.nebulaRose },
+    { x: 900, y: 900, r: 560, color: PALETTE.nebulaGold },
+    { x: 2400, y: 1400, r: 460, color: PALETTE.nebulaViolet },
   ];
-  return { canvas, ctx, layers, nebulae };
+  return { canvas, ctx, layers, heroStars, nebulae };
 }
 
 export function cameraFor(ship) {
@@ -60,7 +66,7 @@ function drawBackground(renderer, cam, now) {
     const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, neb.r);
     g.addColorStop(0, neb.color);
     g.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.globalAlpha = 0.5;
+    ctx.globalAlpha = 0.72;
     ctx.fillStyle = g;
     ctx.fillRect(sx - neb.r, sy - neb.r, neb.r * 2, neb.r * 2);
   }
@@ -71,13 +77,32 @@ function drawBackground(renderer, cam, now) {
       const sx = star.x - cam.x * layer.factor;
       const sy = star.y - cam.y * layer.factor;
       if (sx < -4 || sx > VIEW.width + 4 || sy < -4 || sy > VIEW.height + 4) continue;
-      const tw = 0.55 + 0.45 * Math.sin(now / 700 + star.twinkle);
+      const tw = 0.65 + 0.35 * Math.sin(now / 700 + star.twinkle);
       ctx.globalAlpha = tw;
       ctx.fillStyle = star.warm ? PALETTE.starWarm : PALETTE.star;
       ctx.beginPath();
       ctx.arc(sx, sy, star.r, 0, TAU);
       ctx.fill();
     }
+  }
+  // Bright hero stars: a soft halo plus a crisp core.
+  for (const star of renderer.heroStars) {
+    const sx = star.x - cam.x * 0.6;
+    const sy = star.y - cam.y * 0.6;
+    if (sx < -12 || sx > VIEW.width + 12 || sy < -12 || sy > VIEW.height + 12) continue;
+    const halo = ctx.createRadialGradient(sx, sy, 0, sx, sy, star.r * 4);
+    halo.addColorStop(0, star.warm ? 'rgba(255, 233, 184, 0.9)' : 'rgba(223, 232, 255, 0.9)');
+    halo.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.globalAlpha = 0.8;
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(sx, sy, star.r * 4, 0, TAU);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(sx, sy, star.r, 0, TAU);
+    ctx.fill();
   }
   ctx.globalAlpha = 1;
 
@@ -97,7 +122,7 @@ function drawSite(ctx, site, cam, now, game) {
   const glow = ctx.createRadialGradient(sx, sy, r * 0.4, sx, sy, r * 2.1);
   glow.addColorStop(0, site.glow);
   glow.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.globalAlpha = 0.35;
+  ctx.globalAlpha = 0.6;
   ctx.fillStyle = glow;
   ctx.beginPath();
   ctx.arc(sx, sy, r * 2.1, 0, TAU);
@@ -107,6 +132,13 @@ function drawSite(ctx, site, cam, now, game) {
   ctx.save();
   ctx.translate(sx, sy);
   if (site.kind === 'station') {
+    const disc = ctx.createRadialGradient(-r * 0.3, -r * 0.35, r * 0.1, 0, 0, r);
+    disc.addColorStop(0, 'rgba(127, 212, 255, 0.55)');
+    disc.addColorStop(1, 'rgba(47, 127, 184, 0.25)');
+    ctx.fillStyle = disc;
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, TAU);
+    ctx.fill();
     ctx.strokeStyle = site.color;
     ctx.lineWidth = 5;
     ctx.beginPath();
@@ -131,7 +163,11 @@ function drawSite(ctx, site, cam, now, game) {
     ctx.fill();
     ctx.globalAlpha = 1;
   } else if (site.kind === 'lava') {
-    ctx.fillStyle = '#3a1408';
+    const body = ctx.createRadialGradient(-r * 0.35, -r * 0.4, r * 0.1, 0, 0, r);
+    body.addColorStop(0, '#ff9a4d');
+    body.addColorStop(0.55, '#c33d0e');
+    body.addColorStop(1, '#5a1503');
+    ctx.fillStyle = body;
     ctx.beginPath();
     ctx.arc(0, 0, r, 0, TAU);
     ctx.fill();
@@ -149,7 +185,11 @@ function drawSite(ctx, site, cam, now, game) {
     ctx.arc(r * 0.35, r * 0.3, 4, 0, TAU);
     ctx.fill();
   } else if (site.kind === 'ice') {
-    ctx.fillStyle = '#dcefff';
+    const body = ctx.createRadialGradient(-r * 0.35, -r * 0.4, r * 0.1, 0, 0, r);
+    body.addColorStop(0, '#ffffff');
+    body.addColorStop(0.6, '#d6ecff');
+    body.addColorStop(1, '#8fbde8');
+    ctx.fillStyle = body;
     ctx.beginPath();
     ctx.arc(0, 0, r, 0, TAU);
     ctx.fill();
@@ -182,7 +222,11 @@ function drawSite(ctx, site, cam, now, game) {
     ctx.arc(-r * 0.6, r * 0.5, 3, 0, TAU);
     ctx.fill();
   } else if (site.kind === 'artifact') {
-    ctx.fillStyle = '#0d2a24';
+    const body = ctx.createRadialGradient(-r * 0.35, -r * 0.4, r * 0.1, 0, 0, r);
+    body.addColorStop(0, '#2fae8d');
+    body.addColorStop(0.6, '#14604c');
+    body.addColorStop(1, '#082a22');
+    ctx.fillStyle = body;
     ctx.beginPath();
     ctx.arc(0, 0, r, 0, TAU);
     ctx.fill();
@@ -211,7 +255,11 @@ function drawSite(ctx, site, cam, now, game) {
     ctx.fill();
     ctx.globalAlpha = 1;
   } else if (site.kind === 'ocean') {
-    ctx.fillStyle = '#1c4d8f';
+    const body = ctx.createRadialGradient(-r * 0.35, -r * 0.4, r * 0.1, 0, 0, r);
+    body.addColorStop(0, '#5db4ff');
+    body.addColorStop(0.55, '#2a6fd0');
+    body.addColorStop(1, '#123a7a');
+    ctx.fillStyle = body;
     ctx.beginPath();
     ctx.arc(0, 0, r, 0, TAU);
     ctx.fill();
@@ -250,7 +298,11 @@ function drawSite(ctx, site, cam, now, game) {
       ctx.restore();
     }
   } else if (site.kind === 'moon') {
-    ctx.fillStyle = '#9aa3ad';
+    const body = ctx.createRadialGradient(-r * 0.35, -r * 0.4, r * 0.1, 0, 0, r);
+    body.addColorStop(0, '#f2f5f8');
+    body.addColorStop(0.6, '#b9c2cc');
+    body.addColorStop(1, '#767f8a');
+    ctx.fillStyle = body;
     ctx.beginPath();
     ctx.arc(0, 0, r, 0, TAU);
     ctx.fill();
@@ -323,10 +375,18 @@ function drawShip(ctx, ship, cam, now) {
   const sy = ship.y - cam.y;
   ctx.save();
   ctx.translate(sx, sy);
+  // Soft glow around the ship so it reads against the nebulae.
+  const shipGlow = ctx.createRadialGradient(0, 0, 0, 0, 0, 46);
+  shipGlow.addColorStop(0, 'rgba(255, 240, 200, 0.35)');
+  shipGlow.addColorStop(1, 'rgba(255, 240, 200, 0)');
+  ctx.fillStyle = shipGlow;
+  ctx.beginPath();
+  ctx.arc(0, 0, 46, 0, TAU);
+  ctx.fill();
   ctx.rotate(ship.angle);
   // Engine flame, flickering while thrusting.
   if (ship.thrusting) {
-    const flick = 16 + Math.random() * 10;
+    const flick = 22 + Math.random() * 12;
     const grad = ctx.createLinearGradient(0, 12, 0, 12 + flick + 14);
     grad.addColorStop(0, PALETTE.flameCore);
     grad.addColorStop(1, 'rgba(255, 120, 40, 0)');
@@ -567,7 +627,7 @@ function drawHud(ctx, game) {
 }
 
 function overlay(ctx) {
-  ctx.fillStyle = 'rgba(4, 7, 20, 0.78)';
+  ctx.fillStyle = 'rgba(6, 10, 28, 0.55)';
   ctx.fillRect(0, 0, VIEW.width, VIEW.height);
 }
 
